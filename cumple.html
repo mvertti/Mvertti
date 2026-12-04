@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#643371">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#643371">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#643371">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Cumpleaños · Mvertti</title>
+    <link rel="icon" type="image/png" href="img/icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --purple: #643371;
+            --lavender: #f0ecf2;
+            --lavender-soft: #f7f4f8;
+            --white: #ffffff;
+            --text: #333333;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            background-color: var(--purple);
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body.is-loading {
+            overflow: hidden;
+        }
+
+        /* === ANCLA SUPERIOR MORADA PARA LA BARRA DEL NAVEGADOR === */
+        .browser-bar-anchor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: max(env(safe-area-inset-top), 5px);
+            background-color: var(--purple);
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        /* === PANTALLA DE CARGA INICIAL (FONDO MORADO, LETRAS BLANCAS) === */
+        #intro-loader {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 10;
+            background-color: var(--purple);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 8vw;
+            text-align: center;
+        }
+
+        .loader-text {
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(2.4rem, 6vw, 4.8rem);
+            line-height: 1.05;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--white);
+            opacity: 0;
+            transform: translate3d(0, 16px, 0);
+            animation: loaderFadeIn 0.75s cubic-bezier(0.77, 0, 0.175, 1) 0.15s forwards;
+        }
+
+        @keyframes loaderFadeIn {
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        /* === CONTENEDOR REVELADO POR EL CÍRCULO DESDE EL CENTRO DEL VIEWPORT === */
+        #invite-reveal-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 20;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--white);
+            -webkit-clip-path: circle(0% at 50% 50%);
+            clip-path: circle(0% at 50% 50%);
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transition:
+                -webkit-clip-path 1.15s cubic-bezier(0.77, 0, 0.175, 1),
+                clip-path 1.15s cubic-bezier(0.77, 0, 0.175, 1);
+            will-change: clip-path;
+        }
+
+        #invite-reveal-layer.revealed {
+            -webkit-clip-path: circle(150vmax at 50% 50%);
+            clip-path: circle(150vmax at 50% 50%);
+        }
+
+        #invite-reveal-layer.reveal-complete {
+            position: relative;
+            top: auto;
+            left: auto;
+            width: 100%;
+            height: auto;
+            min-height: 100dvh;
+            overflow: visible;
+            -webkit-clip-path: none;
+            clip-path: none;
+            transform: none;
+            -webkit-backface-visibility: visible;
+            backface-visibility: visible;
+            will-change: auto;
+        }
+
+        /* === LAYOUT ESCRITORIO: 50% INVITACIÓN IZQUIERDA + 50% FOTO DERECHA === */
+        .split-invite {
+            display: flex;
+            width: 100%;
+            min-height: 100dvh;
+            background-color: var(--white);
+        }
+
+        /* Lado izquierdo: Invitación (mitad izquierda de pantalla) */
+        .invite-content-side {
+            width: 50vw;
+            min-width: 0;
+            padding: calc(4dvh + 5px) 4.5vw 5dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            background-color: var(--white);
+        }
+
+        /* Lado derecho: Foto de Mon fija en la mitad derecha de pantalla */
+        .invite-photo-side {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 50vw;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--lavender);
+            z-index: 15;
+        }
+
+        .invite-photo-side img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+        }
+
+        /* === LOGO === */
+        .brand-header {
+            margin-bottom: 3.5dvh;
+        }
+
+        .brand-logo {
+            height: 86px;
+            width: auto;
+            display: block;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .brand-logo:hover {
+            transform: scale(1.04);
+            opacity: 0.85;
+        }
+
+        /* === CONTENIDO INTERNO === */
+        .invite-inner {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* PÍLDORA CON EFECTO DE CRISTAL MORADO */
+        .eyebrow-pill {
+            display: inline-block;
+            background: rgba(100, 51, 113, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: none;
+            box-shadow: none;
+            color: var(--purple);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            padding: 11px 26px;
+            border-radius: 50px;
+            margin-bottom: 20px;
+        }
+
+        .invite-title {
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(2.5rem, 4.6vw, 4.1rem);
+            line-height: 0.98;
+            letter-spacing: 2px;
+            color: var(--purple);
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        .invite-copy {
+            font-size: clamp(0.98rem, 1.15vw, 1.08rem);
+            font-weight: 400;
+            line-height: 1.85;
+            color: var(--text);
+            margin-bottom: 28px;
+        }
+
+        .invite-copy strong {
+            font-weight: 700;
+            color: var(--purple);
+        }
+
+        .event-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 5dvh;
+        }
+
+        .event-pill {
+            background-color: var(--lavender);
+            color: var(--purple);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+
+        /* === VENTANA DE GOOGLE MAPS === */
+        .location-section {
+            width: 100%;
+            margin-bottom: 5dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .section-kicker {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--purple);
+            opacity: 0.8;
+            margin-bottom: 14px;
+        }
+
+        .map-window {
+            width: 100%;
+            height: 290px;
+            border-radius: 26px;
+            overflow: hidden;
+            background-color: var(--lavender);
+            border: 1px solid rgba(100, 51, 113, 0.12);
+        }
+
+        .map-window iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        .map-caption {
+            margin-top: 12px;
+            font-size: 0.75rem;
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            color: rgba(100, 51, 113, 0.85);
+            text-transform: uppercase;
+        }
+
+        /* === CUENTA ATRÁS === */
+        .countdown-section {
+            width: 100%;
+            max-width: 520px;
+            margin-bottom: 4.5dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .countdown-grid {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .time-box {
+            flex: 1;
+            max-width: 118px;
+            background-color: var(--lavender-soft);
+            border-radius: 24px;
+            padding: 18px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .time-box.days-highlight {
+            background-color: var(--lavender);
+        }
+
+        .time-number {
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(2rem, 3.6vw, 2.9rem);
+            line-height: 1;
+            color: var(--purple);
+            letter-spacing: 1px;
+        }
+
+        .time-unit {
+            margin-top: 8px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            color: var(--purple);
+            opacity: 0.85;
+        }
+
+        .today-banner {
+            display: none;
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            color: var(--purple);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 14px 28px;
+            border-radius: 50px;
+            background-color: var(--lavender);
+        }
+
+        /* === BOTÓN DE CONFIRMACIÓN WHATSAPP === */
+        .cta-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 5dvh;
+        }
+
+        .rsvp-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background-color: var(--purple);
+            border: none;
+            color: var(--white);
+            text-decoration: none;
+            padding: 17px 44px;
+            border-radius: 50px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        .rsvp-btn:hover {
+            background-color: #4d2557;
+            transform: translateY(-3px) scale(1.02);
+        }
+
+        .rsvp-btn:active {
+            transform: translateY(0) scale(0.99);
+        }
+
+        .rsvp-note {
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            color: rgba(100, 51, 113, 0.75);
+            text-transform: uppercase;
+        }
+
+        /* === FOOTER CREDITS === */
+        .invite-footer {
+            width: 100%;
+            text-align: center;
+            padding-top: 1.5dvh;
+            font-size: 0.65rem;
+            color: rgba(0, 0, 0, 0.4);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            line-height: 1.6;
+        }
+
+        .invite-footer a {
+            color: rgba(0, 0, 0, 0.6);
+            text-decoration: none;
+            font-weight: 700;
+            transition: color 0.3s ease;
+        }
+
+        .invite-footer a:hover {
+            color: var(--purple);
+            text-decoration: underline;
+        }
+
+        /* =========================================
+           VERSIÓN MÓVIL: ARRIBA IMAGEN, ABAJO INVITACIÓN
+           ========================================= */
+        @media (max-width: 768px) {
+            .brand-header {
+                display: none;
+            }
+
+            .split-invite {
+                flex-direction: column;
+            }
+
+            /* Arriba la imagen */
+            .invite-photo-side {
+                order: 1;
+                flex: none;
+                position: relative;
+                top: auto;
+                right: auto;
+                z-index: 1;
+                width: 100vw;
+                height: 48dvh;
+            }
+
+            .invite-photo-side img {
+                object-position: center 15%;
+            }
+
+            /* Abajo la invitación */
+            .invite-content-side {
+                order: 2;
+                position: relative;
+                z-index: 5;
+                width: 100%;
+                padding: 42px 6vw 5dvh;
+            }
+
+            /* Píldora "Estás invitado" centrada entre la foto y el fondo blanco */
+            .eyebrow-pill {
+                position: absolute;
+                top: 0;
+                left: 50%;
+                transform: translate3d(-50%, -50%, 0);
+                margin-bottom: 0;
+                z-index: 10;
+                white-space: nowrap;
+                background: rgba(100, 51, 113, 0.25);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                color: var(--purple);
+            }
+
+            .invite-title {
+                font-size: clamp(2.2rem, 9vw, 3rem);
+            }
+
+            .invite-copy {
+                font-size: 0.96rem;
+                line-height: 1.78;
+            }
+
+            .event-pill {
+                font-size: 0.68rem;
+                padding: 9px 15px;
+                letter-spacing: 1.3px;
+            }
+
+            .map-window {
+                height: 240px;
+                border-radius: 20px;
+            }
+
+            .countdown-grid {
+                gap: 8px;
+            }
+
+            .time-box {
+                border-radius: 18px;
+                padding: 15px 6px;
+            }
+
+            .time-unit {
+                font-size: 0.56rem;
+                letter-spacing: 1.4px;
+            }
+
+            .rsvp-btn {
+                width: 100%;
+                max-width: 320px;
+                padding: 16px 30px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body class="is-loading">
+
+    <!-- ANCLA SUPERIOR MORADA PARA LA BARRA DEL NAVEGADOR -->
+    <div class="browser-bar-anchor" aria-hidden="true"></div>
+
+    <!-- PANTALLA DE CARGA MORADA CON LETRAS BLANCAS -->
+    <div id="intro-loader" role="status" aria-live="polite">
+        <p class="loader-text">Dicen que ya no soy colágeno, sino ensure</p>
+    </div>
+
+    <!-- CAPA QUE SE REVELA CON EL CÍRCULO EXPANDIÉNDOSE DESDE EL CENTRO -->
+    <div id="invite-reveal-layer">
+        <main class="split-invite">
+
+            <!-- INVITACIÓN (2/3 IZQUIERDA EN ESCRITORIO · ABAJO EN MÓVIL) -->
+            <section class="invite-content-side">
+                <header class="brand-header">
+                    <a href="index.html" aria-label="Ir al portafolio Mvertti">
+                        <img src="img/logo n.png" alt="Logo Mvertti" class="brand-logo" id="invite-logo">
+                    </a>
+                </header>
+
+                <div class="invite-inner">
+                    <span class="eyebrow-pill">Estás invitado</span>
+                    <h1 class="invite-title">¡Síganme los buenos!</h1>
+                    <h1 class="invite-title">Te invito a <br>festejar mis <br>¡40 grandes éxitos!</h1>
+
+                    <p class="invite-copy">
+                        Quiero compartir contigo un día muy especial. Te invito a celebrar mi cumpleaños este <strong>12 de diciembre</strong> en <strong>La Redonda, Querétaro</strong>.
+                        <br><br>
+                        Tendremos <strong>pizza</strong> y <strong>pastel</strong> para disfrutar juntos entre viñedos, buena plática y momentos únicos. Y si quieres brindar conmigo, <strong>eres más que bienvenido a invitarme una botella de vino</strong>.
+                         <br><br>
+                         <strong>¡Confirma ya!</strong> el after se pondrá bueno
+                    </p>
+
+                    <div class="event-pills">
+                        <span class="event-pill">12 de Diciembre</span>
+                        <span class="event-pill">La Redonda · Querétaro</span>
+                        <span class="event-pill">Pizza · Pastel · Vino</span>
+                    </div>
+
+                    <!-- VENTANA DE GOOGLE MAPS -->
+                    <div class="location-section">
+                        <p class="section-kicker">Ubicación</p>
+                        <div class="map-window" id="map-container">
+                            <iframe
+                                id="google-map-iframe"
+                                src="https://maps.google.com/maps?q=Vi%C3%B1edos%20La%20Redonda%2C%20Ezequiel%20Montes%2C%20Quer%C3%A9taro&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                title="Ubicación La Redonda, Querétaro">
+                            </iframe>
+                        </div>
+                        <p class="map-caption">Viñedos La Redonda · Ezequiel Montes, Querétaro</p>
+                    </div>
+
+                    <!-- CUENTA ATRÁS -->
+                    <div class="countdown-section">
+                        <p class="section-kicker" id="countdown-label">Faltan para brindar</p>
+
+                        <div class="countdown-grid" id="countdown-grid">
+                            <div class="time-box days-highlight">
+                                <span class="time-number" id="cd-days">0</span>
+                                <span class="time-unit">Días</span>
+                            </div>
+                            <div class="time-box">
+                                <span class="time-number" id="cd-hours">00</span>
+                                <span class="time-unit">Horas</span>
+                            </div>
+                            <div class="time-box">
+                                <span class="time-number" id="cd-minutes">00</span>
+                                <span class="time-unit">Minutos</span>
+                            </div>
+                            <div class="time-box">
+                                <span class="time-number" id="cd-seconds">00</span>
+                                <span class="time-unit">Segundos</span>
+                            </div>
+                        </div>
+
+                        <div class="today-banner" id="today-banner">¡Hoy es el gran día!</div>
+                    </div>
+
+                    <!-- BOTÓN YO ASISTIRÉ (WHATSAPP) -->
+                    <div class="cta-section">
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="rsvp-btn" id="whatsapp-rsvp-btn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                            </svg>
+                            <span>Yo asistiré</span>
+                        </a>
+                        <span class="rsvp-note">Confirma directo por WhatsApp con Mon</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FOTO DE MON (1/3 DERECHA EN ESCRITORIO · ARRIBA EN MÓVIL) -->
+            <aside class="invite-photo-side">
+                <img src="img/inv.webp" alt="Montserrat Vertti" id="mon-photo">
+            </aside>
+
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURACIÓN RÁPIDA DE LA INVITACIÓN
+        // ==========================================
+        const INVITE_CONFIG = {
+            photo: "img/inv.webp",
+            logo: "img/logo n.png",
+            // Pega aquí la URL src de tu iframe de Google Maps si prefieres cambiarla desde aquí:
+            mapEmbedUrl: "",
+            whatsappPhone: "527223805100",
+            whatsappMessage: "¡Hola Mon! Confirmo mi asistencia a tu celebración de cumpleaños el 12 de diciembre en La Redonda, Querétaro.",
+            eventMonth: 12, // Diciembre
+            eventDay: 12,   // Día 12
+            eventHour: 14,  // 2:00 PM
+            eventMinute: 0
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Cargar foto y logo
+            document.getElementById("mon-photo").src = INVITE_CONFIG.photo;
+            document.getElementById("invite-logo").src = INVITE_CONFIG.logo;
+
+            if (INVITE_CONFIG.mapEmbedUrl) {
+                const mapIframe = document.getElementById("google-map-iframe");
+                if (mapIframe) mapIframe.src = INVITE_CONFIG.mapEmbedUrl;
+            }
+
+            // Enlace directo a WhatsApp
+            const encodedText = encodeURIComponent(INVITE_CONFIG.whatsappMessage);
+            const whatsappUrl = `https://api.whatsapp.com/send/?phone=${INVITE_CONFIG.whatsappPhone}&text=${encodedText}&type=phone_number&app_absent=0`;
+            document.getElementById("whatsapp-rsvp-btn").href = whatsappUrl;
+
+            // Revelación circular desde el centro exacto del viewport
+            const loader = document.getElementById("intro-loader");
+            const revealLayer = document.getElementById("invite-reveal-layer");
+            let revealFinished = false;
+
+            function finishReveal() {
+                if (revealFinished) return;
+                revealFinished = true;
+                revealLayer.classList.add("reveal-complete");
+                document.body.classList.remove("is-loading");
+                if (loader) loader.remove();
+            }
+
+            setTimeout(() => {
+                requestAnimationFrame(() => {
+                    revealLayer.classList.add("revealed");
+                });
+
+                revealLayer.addEventListener("transitionend", (e) => {
+                    if (e.propertyName === "clip-path") finishReveal();
+                }, { once: true });
+
+                // Respaldo por si el navegador omite transitionend
+                setTimeout(finishReveal, 1250);
+            }, 1300);
+
+            // Cálculo de fecha objetivo (12 de diciembre)
+            function getTargetDate() {
+                const now = new Date();
+                let year = now.getFullYear();
+                let target = new Date(year, INVITE_CONFIG.eventMonth - 1, INVITE_CONFIG.eventDay, INVITE_CONFIG.eventHour, INVITE_CONFIG.eventMinute, 0);
+
+                const endOfEventDay = new Date(year, INVITE_CONFIG.eventMonth - 1, INVITE_CONFIG.eventDay, 23, 59, 59);
+                if (now > endOfEventDay) {
+                    target = new Date(year + 1, INVITE_CONFIG.eventMonth - 1, INVITE_CONFIG.eventDay, INVITE_CONFIG.eventHour, INVITE_CONFIG.eventMinute, 0);
+                }
+                return target;
+            }
+
+            const targetDate = getTargetDate();
+            const daysEl = document.getElementById("cd-days");
+            const hoursEl = document.getElementById("cd-hours");
+            const minutesEl = document.getElementById("cd-minutes");
+            const secondsEl = document.getElementById("cd-seconds");
+            const gridEl = document.getElementById("countdown-grid");
+            const bannerEl = document.getElementById("today-banner");
+            const labelEl = document.getElementById("countdown-label");
+
+            function updateCountdown() {
+                const now = new Date();
+                const isToday = now.getDate() === INVITE_CONFIG.eventDay && (now.getMonth() + 1) === INVITE_CONFIG.eventMonth;
+                const diff = targetDate - now;
+
+                if (isToday && diff <= 0) {
+                    gridEl.style.display = "none";
+                    labelEl.style.display = "none";
+                    bannerEl.style.display = "inline-block";
+                    return;
+                }
+
+                const totalSeconds = Math.max(0, Math.floor(diff / 1000));
+                const days = Math.floor(totalSeconds / (3600 * 24));
+                const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+
+                daysEl.textContent = days;
+                hoursEl.textContent = String(hours).padStart(2, "0");
+                minutesEl.textContent = String(minutes).padStart(2, "0");
+                secondsEl.textContent = String(seconds).padStart(2, "0");
+            }
+
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        });
+    </script>
+</body>
+</html>
